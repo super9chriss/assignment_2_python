@@ -118,28 +118,13 @@ def list_ports():
         print(f"{p.device:18} {p.description}")
 
 
-def configured_port():
-    """The port name that was set in the notebook (read from port.txt)."""
-    if os.environ.get("PEND_PORT"):
-        return os.environ["PEND_PORT"]
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), PORT_FILE)
-    try:
-        with open(path) as f:
-            return f.read().strip()
-    except FileNotFoundError:
-        raise FileNotFoundError("port.txt not found: run the cell that starts with PORT = ... (Part 3, step 2) first") from None
-
 
 def open_port(port=None, baudrate: int = BAUDRATE):
     """Open the serial port and return a serial.Serial (readline() and close() are what we use).
-
-    port=None means: the port that was set in the notebook. A read timeout is ALWAYS set: without it
-    readline() waits forever when the ESP32 is silent. Old bytes that were waiting in the buffer
-    (stale data from before we opened the port) are thrown away.
     """
     import serial                       # imported here so the module can also be imported without pyserial
     if port is None:
-        port = configured_port()
+        port = "COM10"
     ser = serial.serial_for_url(port, baudrate, timeout=0.1)       # a normal port name, or a URL like socket://localhost:5555
     ser.reset_input_buffer()
     return ser

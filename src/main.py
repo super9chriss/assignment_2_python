@@ -4,7 +4,7 @@ import sys
 from PyQt6.QtWidgets import QApplication
 
 from src.gui.main_window import MainWindow
-from src.sensor_worker import BAUDRATE, configured_port
+from src.sensor_worker import BAUDRATE
 
 
 def main() -> None:
@@ -25,7 +25,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    port = args.port if args.port else configured_port()
+    port = args.port if args.port else "COM10"
 
     app = QApplication(sys.argv)
     window = MainWindow(port=port, baudrate=args.baudrate)
