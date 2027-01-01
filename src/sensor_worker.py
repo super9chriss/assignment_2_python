@@ -171,7 +171,7 @@ def explore_checksum(lines) -> None:
     for name, hits in scores.items():
         print(f"  {hits:4d} / {n}   {name}")
     if n and max(scores.values()) == 0:
-        print("none of these rules fits: ask the lecturer (or read the ESP32 code) which checksum is used")
+        print("none of these rules fits")
 
 
 def _xor(text: str) -> int:

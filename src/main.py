@@ -8,7 +8,8 @@ from src.sensor_worker import BAUDRATE
 
 
 def main() -> None:
-    mp.set_start_method("spawn", force=True)
+    """Main function to start the application."""
+    mp.set_start_method("spawn", force=True)    # Use 'spawn' to avoid issues with PyQt6 and multiprocessing on Windows
 
     parser = argparse.ArgumentParser(description="Real-time Pendulum Dashboard (100 Hz)")
     parser.add_argument(
@@ -23,7 +24,7 @@ def main() -> None:
         default=BAUDRATE,
         help=f"Baudrate in bps (standaard: {BAUDRATE})",
     )
-    args = parser.parse_args()
+    args = parser.parse_args()  # Parse the command line arguments
 
     port = args.port if args.port else "COM10"
 

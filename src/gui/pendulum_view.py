@@ -47,7 +47,7 @@ class PendulumWidget(QWidget):
         bob_y = pivot_y + rod_len * math.cos(theta_rad)
 
         # Slingerarm
-        painter.setPen(QPen(QColor("#d8dee9"), 3.0))
+        painter.setPen(QPen(QColor("#99b12f"), 3.0))
         painter.drawLine(QPointF(pivot_x, pivot_y), QPointF(bob_x, bob_y))
 
         # Draaipunt

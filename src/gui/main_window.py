@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, port: str, baudrate: int = 115200):
         super().__init__()
-        self.setWindowTitle("Pendulum Dashboard — 100 Hz")
+        self.setWindowTitle("Pendulum Dashboard ")
         self.resize(1180, 740)
 
         self.processor = DataProcessor(buffer_size=1000)
