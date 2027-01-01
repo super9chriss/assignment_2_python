@@ -16,8 +16,7 @@ from PyQt6.QtWidgets import (
 from src.gui.pendulum_view import PendulumWidget
 from src.logger import DataLogger
 from src.processor import DataProcessor, PendulumState
-from src.sensor_tools import drain
-from src.sensor_worker import SensorWorker
+from src.sensor_worker import SensorWorker, drain
 
 
 class MainWindow(QMainWindow):

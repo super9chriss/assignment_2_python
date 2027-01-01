@@ -4,7 +4,7 @@ import sys
 from PyQt6.QtWidgets import QApplication
 
 from src.gui.main_window import MainWindow
-from src.sensor_tools import BAUDRATE, configured_port
+from src.sensor_worker import BAUDRATE, configured_port
 
 
 def main() -> None:
