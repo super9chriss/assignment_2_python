@@ -27,7 +27,7 @@ class PendulumWidget(QWidget):
         w = float(self.width())
         h = float(self.height())
 
-        painter.fillRect(self.rect(), QColor("#181b20"))
+        painter.fillRect(self.rect(), QColor("#191b1f"))
 
         pivot_x = w * 0.5
         pivot_y = h * 0.16

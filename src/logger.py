@@ -18,6 +18,9 @@ class DataLogger:
         self._rows: List[Tuple[int, int, float, int]] = []
 
     def start(self, file_format: str = "csv", filename: Optional[str] = None) -> Path:
+        """Start logging data to a file in the specified format ('csv' or 'npz') with an optional filename.
+        If no filename is provided, a timestamped filename will be generated."""
+        
         if self.is_logging:
             self.stop()
 
@@ -46,6 +49,7 @@ class DataLogger:
         return self.file_path
 
     def log(self, timestamp_ms: int, raw_adc: int, calibrated_angle_deg: float, status: int) -> None:
+        """Log a single reading to the file if logging is active."""
         if not self.is_logging:
             return
 
@@ -55,6 +59,7 @@ class DataLogger:
             self._rows.append((int(timestamp_ms), int(raw_adc), float(calibrated_angle_deg), int(status)))
 
     def stop(self) -> Optional[Path]:
+        """Stop logging and save the data to the file. Returns the path of the saved file or None if logging was not active."""
         if not self.is_logging:
             return None
 
