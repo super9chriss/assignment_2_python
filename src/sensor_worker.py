@@ -1,13 +1,13 @@
 import multiprocessing as mp
 import queue
 from typing import Optional, NamedTuple
-import os
 
 ADC_BITS = 12
 ADC_MAX = 2 ** ADC_BITS - 1          # 4095
 ADC_MID = 2048                       # middle of the 12-bit range
 DEG_PER_COUNT = 360 / 4096           # ASSUMPTION: one full turn over the whole ADC range. Ask the lecturer for the real value.
 BAUDRATE = 115200                    # must equal Serial.begin(...) in the ESP32 code
+PORT = "COM10"                        # default serial port for Windows (change to your actual port, e.g., /dev/ttyUSB0 on Linux or socket://localhost:5555 for a TCP socket)
 
 def compute_checksum(payload: str) -> int:
     """XOR van de ASCII-codes van alle tekens in `payload` (tussen '$' en '*')."""
@@ -51,8 +51,8 @@ def parse_line(raw: bytes, adc_max: int = 4095) -> Optional[Reading]:
 
 
 class SensorWorker(mp.Process):
-    """Leest in een apart proces de ESP32 uit en plaatst Reading-objecten op `out_queue`."""
-
+    """reads lines from the serial port in a separate process and puts valid readings into a multiprocessing.Queue."""
+    # standard baudrate and port for the ESP32, can be overridden while starting the process
     def __init__(
         self,
         out_queue: mp.Queue,
@@ -60,6 +60,7 @@ class SensorWorker(mp.Process):
         baudrate: int = BAUDRATE,
         stop_event=None,
     ):
+        # Initialize the SensorWorker process with a queue for output, serial port, baudrate, and an optional stop event.
         super().__init__(daemon=True)
         self.out_queue = out_queue
         self.port = port
@@ -68,8 +69,9 @@ class SensorWorker(mp.Process):
         self.bad_lines = mp.Value("i", 0)
         self.dropped = mp.Value("i", 0)
 
+    # Run the SensorWorker process.
     def run(self) -> None:
-        ser = open_port(self.port, baudrate=self.baudrate)
+        ser = open_port(self.port, baudrate=self.baudrate) # open the serial port
         try:
             while not self.stop_event.is_set():
                 raw = ser.readline()
@@ -91,6 +93,7 @@ class SensorWorker(mp.Process):
             ser.close()
             self.out_queue.cancel_join_thread()
 
+    # stop the SensorWorker process gracefully, with an optional timeout.
     def stop(self, timeout: float = 2.0) -> bool:
         self.stop_event.set()
         self.join(timeout)
@@ -107,24 +110,12 @@ class Reading(NamedTuple):
     raw: int       # raw ADC value, 0 .. 4095
     status: int    # status flag as sent by the ESP32
 
-
-def list_ports():
-    """Print the serial ports of this computer (plug the ESP32 in and out to see which one it is)."""
-    from serial.tools import list_ports as lp
-    found = sorted(lp.comports(), key=lambda p: p.device)
-    if not found:
-        print("no serial ports found: is the ESP32 plugged in (with a DATA cable)? driver installed?")
-    for p in found:
-        print(f"{p.device:18} {p.description}")
-
-
-
 def open_port(port=None, baudrate: int = BAUDRATE):
     """Open the serial port and return a serial.Serial (readline() and close() are what we use).
     """
     import serial                       # imported here so the module can also be imported without pyserial
     if port is None:
-        port = "COM10"
+        port = PORT
     ser = serial.serial_for_url(port, baudrate, timeout=0.1)       # a normal port name, or a URL like socket://localhost:5555
     ser.reset_input_buffer()
     return ser
@@ -140,39 +131,6 @@ def drain(q, limit: int = 10_000) -> list:
         except queue.Empty:
             break
     return items
-
-
-def explore_checksum(lines) -> None:
-    """Given raw lines (bytes) from your ESP32, show which checksum rule explains the received checksums.
-    Use it when your parser rejects (almost) everything."""
-    rules = {
-        "XOR of the payload (between $ and *)": lambda p: _xor(p),
-        "XOR including the $": lambda p: _xor("$" + p),
-        "sum of the payload, modulo 256": lambda p: sum(p.encode()) % 256,
-        "sum including the $, modulo 256": lambda p: sum(("$" + p).encode()) % 256,
-        "two's complement of the sum (-sum mod 256)": lambda p: (-sum(p.encode())) % 256,
-    }
-    scores = {name: 0 for name in rules}
-    n = 0
-    for raw in lines:
-        text = raw.decode("ascii", errors="ignore").strip()
-        if not text.startswith("$") or "*" not in text:
-            continue
-        payload, _, cs = text[1:].rpartition("*")
-        try:
-            received = int(cs, 16)
-        except ValueError:
-            continue
-        n += 1
-        for name, rule in rules.items():
-            if rule(payload) == received:
-                scores[name] += 1
-    print(f"{n} lines with a '$...*XX' shape")
-    for name, hits in scores.items():
-        print(f"  {hits:4d} / {n}   {name}")
-    if n and max(scores.values()) == 0:
-        print("none of these rules fits")
-
 
 def _xor(text: str) -> int:
     value = 0

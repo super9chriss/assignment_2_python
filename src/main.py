@@ -4,7 +4,7 @@ import sys
 from PyQt6.QtWidgets import QApplication
 
 from src.gui.main_window import MainWindow
-from src.sensor_worker import BAUDRATE
+from src.sensor_worker import BAUDRATE, PORT
 
 
 def main() -> None:
@@ -16,7 +16,7 @@ def main() -> None:
     parser.add_argument(
         "--port",
         type=str,
-        default=None,
+        default=PORT,
         help="Seriële poort (bijv. COM10, /dev/ttyUSB0 of socket://localhost:5555)",
     )
     parser.add_argument(
@@ -27,7 +27,7 @@ def main() -> None:
     )
     args = parser.parse_args()  # Parse the command line arguments
 
-    port = args.port if args.port else "COM10"
+    port = args.port if args.port else PORT
 
     # start the main application
     app = QApplication(sys.argv)
