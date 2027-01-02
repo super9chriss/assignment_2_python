@@ -11,6 +11,7 @@ def main() -> None:
     """Main function to start the application."""
     mp.set_start_method("spawn", force=True)    # Use 'spawn' to avoid issues with PyQt6 and multiprocessing on Windows
 
+    # getting port and baudrate from command line arguments
     parser = argparse.ArgumentParser(description="Real-time Pendulum Dashboard (100 Hz)")
     parser.add_argument(
         "--port",
@@ -28,6 +29,7 @@ def main() -> None:
 
     port = args.port if args.port else "COM10"
 
+    # start the main application
     app = QApplication(sys.argv)
     window = MainWindow(port=port, baudrate=args.baudrate)
     window.show()

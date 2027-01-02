@@ -7,6 +7,8 @@ import numpy as np
 
 
 class PendulumState(Enum):
+    """Enum for the state of the pendulum: IDLE, CALIBRATING, or MEASURING."""
+
     IDLE = "IDLE"
     CALIBRATING = "CALIBRATING"
     MEASURING = "MEASURING"
@@ -60,13 +62,14 @@ class DataProcessor:
         """Strikte (mutually exclusive) overgang tussen IDLE, CALIBRATING en MEASURING."""
         if new_state == self.state:
             return True
-
+        # allowed transitions: IDLE <-> CALIBRATING, IDLE <-> MEASURING
         allowed = {
             (PendulumState.IDLE, PendulumState.CALIBRATING): True,
             (PendulumState.IDLE, PendulumState.MEASURING): True,
             (PendulumState.CALIBRATING, PendulumState.IDLE): True,
             (PendulumState.MEASURING, PendulumState.IDLE): True,
         }
+        # handeling of disallowed transitions
         if not allowed.get((self.state, new_state), False):
             self.status_message = f"Overgang {self.state.value} -> {new_state.value} geweigerd"
             return False
@@ -74,30 +77,32 @@ class DataProcessor:
         self.state = new_state
         if new_state == PendulumState.CALIBRATING:
             self._calib_raws.clear()
-            self.status_message = "Calibreert: houd de slinger stil en klik Set Zero Offset"
+            self.status_message = "Calibrating"
         elif new_state == PendulumState.MEASURING:
             self.time_buffer.clear()
             self.angle_buffer.clear()
             self.raw_buffer.clear()
             self._t0_ms = None
-            self.status_message = "Meetmodus actief"
+            self.status_message = "Measuring"
         elif new_state == PendulumState.IDLE:
-            self.status_message = "Inactief (IDLE)"
+            self.status_message = "IDLE"
         return True
 
+    # ---------------- Calibration ----------------
     def set_zero_offset(self) -> float:
-        """Stelt de offset in op basis van verzamelde samples (of de laatste ruwe waarde)."""
+        """Setting the zero offset based on collected samples."""
         if self._calib_raws:
             self.zero_offset_adc = float(np.mean(self._calib_raws))
         else:
             self.zero_offset_adc = float(self.last_raw)
-        self.status_message = f"Zero offset ingesteld op {self.zero_offset_adc:.1f} counts"
+        self.status_message = f"Zero offset set on {self.zero_offset_adc:.1f} counts"
         return self.zero_offset_adc
 
+    # Save and load calibration to/from JSON file
     def save_calibration(self) -> str:
         with open(self.calibration_file, "w", encoding="utf-8") as f:
             json.dump({"zero_offset_adc": self.zero_offset_adc}, f, indent=2)
-        self.status_message = f"Calibratie opgeslagen in {self.calibration_file}"
+        self.status_message = f"Saved calibration to {self.calibration_file}"
         return self.calibration_file
 
     def load_calibration(self) -> bool:
@@ -111,9 +116,9 @@ class DataProcessor:
         except (ValueError, OSError, json.JSONDecodeError):
             return False
 
-    # ---------------- Verwerking van Reading ----------------
+    # ---------------- Processing Readings ----------------
     def process_reading(self, reading) -> Tuple[float, float]:
-        """Verwerkt een Reading(t_ms, raw, status)-object en geeft (t_s, angle_deg) terug."""
+        """Process a new Reading object, update buffers and last values, and return time in seconds and angle in degrees."""
         self.last_t_ms = reading.t_ms
         self.last_raw = reading.raw
         self.last_status = reading.status
@@ -135,12 +140,15 @@ class DataProcessor:
 
         return t_s, angle_deg
 
+    # ---------------- Data Retrieval for Plotting ----------------
     def get_plot_data(self) -> Tuple[np.ndarray, np.ndarray]:
+        """Return time and angle buffers as numpy arrays for plotting."""
         if not self.time_buffer:
             return np.array([]), np.array([])
         return np.array(self.time_buffer, dtype=float), np.array(self.angle_buffer, dtype=float)
 
     def get_statistics(self) -> Dict[str, float]:
+        """Return current, max, min, and RMS of the angle buffer."""
         if not self.angle_buffer:
             return {
                 "current": self.last_angle_deg,
@@ -157,6 +165,7 @@ class DataProcessor:
         }
 
     def get_histogram(self, bins: int = 20) -> Tuple[np.ndarray, np.ndarray]:
+        """Return histogram of the angle buffer."""
         if len(self.angle_buffer) < 2:
             return np.array([]), np.array([])
         arr = np.array(self.angle_buffer, dtype=float)
